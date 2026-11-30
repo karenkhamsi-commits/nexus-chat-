@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -42,7 +43,10 @@ interface ConnectedClient {
 }
 
 const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === 'production';
+const distDir = path.resolve(process.cwd(), 'dist');
+const isProduction =
+  process.env.NODE_ENV === 'production' ||
+  (process.env.RENDER === 'true' && fs.existsSync(path.join(distDir, 'index.html')));
 
 // Sliding-window rate limiter for auth endpoints
 const authAttempts = new Map<string, number[]>();
@@ -554,7 +558,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
